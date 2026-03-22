@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SV Streaming Operator Visualizer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <h1>SystemVerilog Streaming Operator</h1>
+
+      <section id="controls">
+        <div class="control-row">
+          <label>
+            Direction:
+            <select id="direction">
+              <option value="<<">&lt;&lt; (left-to-right)</option>
+              <option value=">>">&gt;&gt; (right-to-left)</option>
+            </select>
+          </label>
+          <label>
+            Slice size (bits):
+            <input id="slice-size" type="number" min="1" max="64" value="8" />
+          </label>
+        </div>
+        <div class="expression" id="expression"></div>
+      </section>
+
+      <section id="data-input">
+        <label>
+          Input data (hex):
+          <span class="hex-prefix">0x</span>
+          <input
+            id="hex-input"
+            type="text"
+            maxlength="16"
+            value="8C00A4FF"
+            placeholder="up to 16 hex characters"
+            spellcheck="false"
+          />
+        </label>
+      </section>
+
+      <section id="visualization">
+        <canvas id="canvas"></canvas>
+      </section>
+
+      <section id="result">
+        <span class="result-label">Resulting value:</span>
+        <span class="result-value" id="result-value"></span>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
