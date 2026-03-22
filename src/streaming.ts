@@ -12,6 +12,18 @@ export interface ReorderedSlice extends Slice {
   bitRange: [number, number]; // [hi, lo] in output value
 }
 
+export interface Stage {
+  direction: "<<" | ">>";
+  sliceSize: number;
+}
+
+export interface StageResult {
+  inputSlices: Slice[];
+  reordered: ReorderedSlice[];
+  inputHex: string;
+  outputHex: string;
+}
+
 const PALETTE = [
   "#f4c2c2", // pink
   "#b5ead7", // mint
@@ -95,4 +107,30 @@ export function computeResult(reordered: ReorderedSlice[]): string {
   const value = BigInt("0b" + allBits);
   const hexDigits = Math.ceil(allBits.length / 4);
   return "0x" + value.toString(16).toUpperCase().padStart(hexDigits, "0");
+}
+
+export function computePipeline(
+  inputHex: string,
+  stages: Stage[]
+): StageResult[] {
+  const results: StageResult[] = [];
+  let currentHex = inputHex;
+
+  for (const stage of stages) {
+    const slices = computeSlices(currentHex, stage.sliceSize);
+    const reordered = reorderSlices(slices, stage.direction);
+    const outputHex = computeResult(reordered);
+
+    results.push({
+      inputSlices: slices,
+      reordered,
+      inputHex: currentHex,
+      outputHex,
+    });
+
+    // Strip "0x" prefix for next stage input
+    currentHex = outputHex.slice(2);
+  }
+
+  return results;
 }

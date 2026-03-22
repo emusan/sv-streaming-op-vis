@@ -10,23 +10,6 @@
     <div id="app">
       <h1>SystemVerilog Streaming Operator</h1>
 
-      <section id="controls">
-        <div class="control-row">
-          <label>
-            Direction:
-            <select id="direction">
-              <option value="<<">&lt;&lt; (left-to-right)</option>
-              <option value=">>">&gt;&gt; (right-to-left)</option>
-            </select>
-          </label>
-          <label>
-            Slice size (bits):
-            <input id="slice-size" type="number" min="1" max="64" value="8" />
-          </label>
-        </div>
-        <div class="expression" id="expression"></div>
-      </section>
-
       <section id="data-input">
         <label>
           Input data (hex):
@@ -40,6 +23,15 @@
             spellcheck="false"
           />
         </label>
+      </section>
+
+      <section id="stages-section">
+        <div class="stages-header">
+          <span class="stages-title">Streaming Stages</span>
+          <button id="add-stage" type="button">+ Add Stage</button>
+        </div>
+        <div id="stages-list"></div>
+        <div class="expression" id="expression"></div>
       </section>
 
       <section id="visualization">

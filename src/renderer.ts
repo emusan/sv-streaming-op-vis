@@ -1,11 +1,12 @@
-import type { Slice, ReorderedSlice } from "./streaming";
+import type { Slice, ReorderedSlice, StageResult } from "./streaming";
 
 const BOX_HEIGHT = 40;
 const BOX_PADDING = 8;
-const ROW_GAP = 140; // vertical space between input and output rows (for curves)
+const CURVE_GAP = 120; // vertical space for curves between input and output rows
 const LABEL_HEIGHT = 20;
 const SIDE_MARGIN = 40;
-const TOP_MARGIN = 50;
+const TOP_MARGIN = 40;
+const STAGE_GAP = 30; // extra vertical gap between stages
 
 interface BoxLayout {
   x: number;
@@ -55,7 +56,6 @@ function drawBox(
   slice: Slice,
   label: string
 ) {
-  // Box fill
   ctx.fillStyle = slice.color;
   ctx.strokeStyle = "#999";
   ctx.lineWidth = 1;
@@ -64,14 +64,12 @@ function drawBox(
   ctx.fill();
   ctx.stroke();
 
-  // Hex value inside box
   ctx.fillStyle = "#333";
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(slice.hexValue, layout.centerX, layout.centerY);
 
-  // Label below box
   ctx.fillStyle = "#888";
   ctx.font = "12px monospace";
   ctx.fillText(label, layout.centerX, layout.y + BOX_HEIGHT + LABEL_HEIGHT / 2 + BOX_PADDING);
@@ -102,101 +100,125 @@ function drawCurve(
   ctx.globalAlpha = 1.0;
 }
 
+// Height of one stage's visualization block
+function stageHeight(): number {
+  // label + input boxes + label + curve gap + label + output boxes + label
+  return LABEL_HEIGHT + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + CURVE_GAP + LABEL_HEIGHT + BOX_HEIGHT + LABEL_HEIGHT;
+}
+
 export function render(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
-  slices: Slice[],
-  reordered: ReorderedSlice[],
-  result: string
+  stageResults: StageResult[]
 ) {
   const dpr = window.devicePixelRatio || 1;
-  const totalBits = slices.reduce((sum, s) => sum + s.bitWidth, 0);
-
-  // Size canvas
   const displayWidth = canvas.parentElement?.clientWidth || 700;
-  const displayHeight = TOP_MARGIN + LABEL_HEIGHT + BOX_HEIGHT + LABEL_HEIGHT + ROW_GAP + LABEL_HEIGHT + BOX_HEIGHT + LABEL_HEIGHT + 80;
+
+  // Calculate total canvas height
+  const stageH = stageHeight();
+  const totalHeight =
+    TOP_MARGIN +
+    stageResults.length * stageH +
+    (stageResults.length - 1) * STAGE_GAP +
+    80; // space for final result bar
+
   canvas.style.width = displayWidth + "px";
-  canvas.style.height = displayHeight + "px";
+  canvas.style.height = totalHeight + "px";
   canvas.width = displayWidth * dpr;
-  canvas.height = displayHeight * dpr;
+  canvas.height = totalHeight * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, displayWidth, totalHeight);
 
-  // Clear
-  ctx.clearRect(0, 0, displayWidth, displayHeight);
+  let yOffset = TOP_MARGIN;
 
-  // Input row
-  const inputY = TOP_MARGIN + LABEL_HEIGHT;
-  const inputLayouts = layoutBoxes(slices, inputY, displayWidth, totalBits);
+  stageResults.forEach((stage, stageIndex) => {
+    const totalBits = stage.inputSlices.reduce((sum, s) => sum + s.bitWidth, 0);
 
-  // "input array" title
+    // Stage header
+    ctx.fillStyle = "#555";
+    ctx.font = "bold 14px sans-serif";
+    ctx.textAlign = "center";
+    if (stageIndex === 0) {
+      ctx.fillText("input array", displayWidth / 2, yOffset);
+    } else {
+      ctx.fillText(`stage ${stageIndex} output / stage ${stageIndex + 1} input`, displayWidth / 2, yOffset);
+    }
+
+    // Input row
+    const inputY = yOffset + LABEL_HEIGHT;
+    const inputLayouts = layoutBoxes(stage.inputSlices, inputY, displayWidth, totalBits);
+
+    stage.inputSlices.forEach((slice, i) => {
+      drawBox(ctx, inputLayouts[i], slice, `[${slice.index}]`);
+    });
+
+    // Slice index label
+    ctx.fillStyle = "#aaa";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(
+      "slice index",
+      SIDE_MARGIN,
+      inputY + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + 8
+    );
+
+    // Output row
+    const outputY = inputY + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + CURVE_GAP;
+    const outputLayouts = layoutBoxes(stage.reordered, outputY, displayWidth, totalBits);
+
+    // Original index labels above output boxes
+    ctx.fillStyle = "#aaa";
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(
+      "original slice index",
+      SIDE_MARGIN,
+      outputY - BOX_PADDING - LABEL_HEIGHT
+    );
+
+    stage.reordered.forEach((slice, i) => {
+      ctx.fillStyle = "#aaa";
+      ctx.font = "12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        `[${slice.originalIndex}]`,
+        outputLayouts[i].centerX,
+        outputY - BOX_PADDING
+      );
+    });
+
+    stage.reordered.forEach((slice, i) => {
+      const bitLabel = `[${slice.bitRange[0]}:${slice.bitRange[1]}]`;
+      drawBox(ctx, outputLayouts[i], slice, bitLabel);
+    });
+
+    // Curved connection lines
+    stage.inputSlices.forEach((slice) => {
+      const fromLayout = inputLayouts[slice.index];
+      const reorderedEntry = stage.reordered.find((r) => r.originalIndex === slice.index)!;
+      const toLayout = outputLayouts[reorderedEntry.newIndex];
+
+      drawCurve(
+        ctx,
+        fromLayout.centerX,
+        fromLayout.y + BOX_HEIGHT,
+        toLayout.centerX,
+        toLayout.y,
+        slice.color
+      );
+    });
+
+    yOffset = outputY + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + STAGE_GAP;
+  });
+
+  // Final result bar
+  const lastStage = stageResults[stageResults.length - 1];
+  const resultY = yOffset;
+
   ctx.fillStyle = "#555";
   ctx.font = "bold 14px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("input array", displayWidth / 2, TOP_MARGIN);
-
-  slices.forEach((slice, i) => {
-    drawBox(ctx, inputLayouts[i], slice, `array[${slice.index}]`);
-  });
-
-  // "byte index in input array" label
-  ctx.fillStyle = "#aaa";
-  ctx.font = "11px sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(
-    "byte index in input array",
-    SIDE_MARGIN,
-    inputY + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + 8
-  );
-
-  // Output row
-  const outputY = inputY + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + ROW_GAP;
-  const outputLayouts = layoutBoxes(reordered, outputY, displayWidth, totalBits);
-
-  // Original index labels above output boxes
-  reordered.forEach((slice, i) => {
-    ctx.fillStyle = "#aaa";
-    ctx.font = "12px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(
-      `array[${slice.originalIndex}]`,
-      outputLayouts[i].centerX,
-      outputY - BOX_PADDING
-    );
-  });
-
-  // "initial byte index in input array" label
-  ctx.fillStyle = "#aaa";
-  ctx.font = "11px sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText(
-    "initial byte index in input array",
-    SIDE_MARGIN,
-    outputY - BOX_PADDING - LABEL_HEIGHT
-  );
-
-  reordered.forEach((slice, i) => {
-    const bitLabel = `value[${slice.bitRange[0]}:${slice.bitRange[1]}]`;
-    drawBox(ctx, outputLayouts[i], slice, bitLabel);
-  });
-
-  // Curved connection lines
-  slices.forEach((slice) => {
-    const fromLayout = inputLayouts[slice.index];
-    const reorderedEntry = reordered.find((r) => r.originalIndex === slice.index)!;
-    const toLayout = outputLayouts[reorderedEntry.newIndex];
-
-    drawCurve(
-      ctx,
-      fromLayout.centerX,
-      fromLayout.y + BOX_HEIGHT,
-      toLayout.centerX,
-      toLayout.y,
-      slice.color
-    );
-  });
-
-  // Result bar
-  const resultY = outputY + BOX_HEIGHT + LABEL_HEIGHT + BOX_PADDING + 20;
+  ctx.fillText("resulting value", SIDE_MARGIN, resultY - 8);
 
   ctx.fillStyle = "#e8dff5";
   ctx.beginPath();
@@ -206,15 +228,8 @@ export function render(
   ctx.fillStyle = "#333";
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
-  ctx.fillText(result, displayWidth / 2, resultY + 18);
+  ctx.fillText(lastStage.outputHex, displayWidth / 2, resultY + 18);
 
-  // "resulting value" label
-  ctx.fillStyle = "#555";
-  ctx.font = "bold 14px sans-serif";
-  ctx.textAlign = "left";
-  ctx.fillText("resulting value", SIDE_MARGIN, resultY - 8);
-
-  // "value" label below result
   ctx.fillStyle = "#aaa";
   ctx.font = "11px sans-serif";
   ctx.textAlign = "center";

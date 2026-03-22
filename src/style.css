@@ -26,49 +26,6 @@ h1 {
   color: #444;
 }
 
-#controls {
-  margin-bottom: 16px;
-}
-
-.control-row {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.control-row label {
-  font-size: 14px;
-  color: #555;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.control-row select,
-.control-row input[type="number"] {
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  font-size: 14px;
-  font-family: monospace;
-}
-
-.control-row input[type="number"] {
-  width: 60px;
-}
-
-.expression {
-  margin-top: 8px;
-  font-family: monospace;
-  font-size: 16px;
-  color: #666;
-  background: #f9f9f9;
-  padding: 6px 12px;
-  border-radius: 4px;
-  display: inline-block;
-}
-
 #data-input {
   margin-bottom: 16px;
 }
@@ -97,6 +54,111 @@ h1 {
   text-transform: uppercase;
 }
 
+/* Stages */
+
+#stages-section {
+  margin-bottom: 16px;
+}
+
+.stages-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.stages-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #555;
+}
+
+#add-stage {
+  padding: 4px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #f9f9f9;
+  font-size: 13px;
+  cursor: pointer;
+  color: #555;
+}
+
+#add-stage:hover {
+  background: #eee;
+}
+
+#stages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.stage-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 6px 10px;
+  background: #fafafa;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+}
+
+.stage-label {
+  font-size: 13px;
+  font-weight: bold;
+  color: #777;
+  min-width: 60px;
+}
+
+.stage-row label {
+  font-size: 13px;
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-row select,
+.stage-row input[type="number"] {
+  padding: 3px 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: monospace;
+}
+
+.stage-row input[type="number"] {
+  width: 55px;
+}
+
+.remove-stage {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: none;
+  background: none;
+  font-size: 18px;
+  color: #bbb;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.remove-stage:hover {
+  color: #e55;
+}
+
+.expression {
+  font-family: monospace;
+  font-size: 16px;
+  color: #666;
+  background: #f9f9f9;
+  padding: 6px 12px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+/* Visualization */
+
 #visualization {
   margin-bottom: 16px;
 }
@@ -105,6 +167,8 @@ h1 {
   width: 100%;
   display: block;
 }
+
+/* Result */
 
 #result {
   display: flex;
