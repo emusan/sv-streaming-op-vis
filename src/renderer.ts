@@ -1,4 +1,4 @@
-import type { Slice, ReorderedSlice, StageResult } from "./streaming";
+import { formatBits, type Slice, type ReorderedSlice, type StageResult, type DisplayFormat } from "./streaming";
 
 const BOX_HEIGHT = 40;
 const BOX_PADDING = 8;
@@ -54,7 +54,8 @@ function drawBox(
   ctx: CanvasRenderingContext2D,
   layout: BoxLayout,
   slice: Slice,
-  label: string
+  label: string,
+  format: DisplayFormat
 ) {
   ctx.fillStyle = slice.color;
   ctx.strokeStyle = "#999";
@@ -64,11 +65,12 @@ function drawBox(
   ctx.fill();
   ctx.stroke();
 
+  const displayValue = formatBits(slice.bits, format);
   ctx.fillStyle = "#333";
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(slice.hexValue, layout.centerX, layout.centerY);
+  ctx.fillText(displayValue, layout.centerX, layout.centerY);
 
   ctx.fillStyle = "#888";
   ctx.font = "12px monospace";
@@ -109,7 +111,8 @@ function stageHeight(): number {
 export function render(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
-  stageResults: StageResult[]
+  stageResults: StageResult[],
+  format: DisplayFormat = "hex"
 ) {
   const dpr = window.devicePixelRatio || 1;
   const displayWidth = canvas.parentElement?.clientWidth || 700;
@@ -149,7 +152,7 @@ export function render(
     const inputLayouts = layoutBoxes(stage.inputSlices, inputY, displayWidth, totalBits);
 
     stage.inputSlices.forEach((slice, i) => {
-      drawBox(ctx, inputLayouts[i], slice, `[${slice.index}]`);
+      drawBox(ctx, inputLayouts[i], slice, `[${slice.index}]`, format);
     });
 
     // Slice index label
@@ -189,7 +192,7 @@ export function render(
 
     stage.reordered.forEach((slice, i) => {
       const bitLabel = `[${slice.bitRange[0]}:${slice.bitRange[1]}]`;
-      drawBox(ctx, outputLayouts[i], slice, bitLabel);
+      drawBox(ctx, outputLayouts[i], slice, bitLabel, format);
     });
 
     // Curved connection lines
@@ -225,10 +228,12 @@ export function render(
   ctx.roundRect(SIDE_MARGIN, resultY, displayWidth - 2 * SIDE_MARGIN, 36, 4);
   ctx.fill();
 
+  const allOutputBits = lastStage.reordered.map((s) => s.bits).join("");
+  const resultDisplay = formatBits(allOutputBits, format);
   ctx.fillStyle = "#333";
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
-  ctx.fillText(lastStage.outputHex, displayWidth / 2, resultY + 18);
+  ctx.fillText(resultDisplay, displayWidth / 2, resultY + 18);
 
   ctx.fillStyle = "#aaa";
   ctx.font = "11px sans-serif";

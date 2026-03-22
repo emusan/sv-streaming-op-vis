@@ -10,12 +10,22 @@
     <div id="app">
       <h1>SystemVerilog Streaming Operator</h1>
 
+      <section id="format-section">
+        <span class="format-label">Display format:</span>
+        <label class="format-option">
+          <input type="radio" name="format" value="hex" checked /> Hex
+        </label>
+        <label class="format-option">
+          <input type="radio" name="format" value="bin" /> Binary
+        </label>
+      </section>
+
       <section id="data-input">
-        <label>
+        <label id="input-label">
           Input data (hex):
-          <span class="hex-prefix">0x</span>
+          <span class="input-prefix" id="input-prefix">0x</span>
           <input
-            id="hex-input"
+            id="data-input-field"
             type="text"
             maxlength="16"
             value="8C00A4FF"

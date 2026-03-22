@@ -41,12 +41,27 @@ function bitsToHex(bits: string): string {
   return "0x" + value.toString(16).toUpperCase().padStart(hexDigits, "0");
 }
 
+export type DisplayFormat = "hex" | "bin";
+
 export function hexToBits(hex: string): string {
   let bits = "";
   for (const ch of hex) {
     bits += parseInt(ch, 16).toString(2).padStart(4, "0");
   }
   return bits;
+}
+
+export function bitsToHexStr(bits: string): string {
+  const value = BigInt("0b" + (bits || "0"));
+  const hexDigits = Math.ceil(bits.length / 4);
+  return "0x" + value.toString(16).toUpperCase().padStart(hexDigits, "0");
+}
+
+export function formatBits(bits: string, format: DisplayFormat): string {
+  if (format === "bin") {
+    return "0b" + bits;
+  }
+  return bitsToHexStr(bits);
 }
 
 export function computeSlices(hexInput: string, sliceSize: number): Slice[] {

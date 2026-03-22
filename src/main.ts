@@ -1,14 +1,19 @@
-import { computePipeline, type Stage } from "./streaming";
+import { computePipeline, hexToBits, bitsToHexStr, type Stage, type DisplayFormat } from "./streaming";
 import { render } from "./renderer";
 import "./style.css";
 
-const hexInputEl = document.getElementById("hex-input") as HTMLInputElement;
+const dataInputEl = document.getElementById("data-input-field") as HTMLInputElement;
+const inputLabelEl = document.getElementById("input-label") as HTMLElement;
+const inputPrefixEl = document.getElementById("input-prefix") as HTMLElement;
 const expressionEl = document.getElementById("expression") as HTMLElement;
 const resultValueEl = document.getElementById("result-value") as HTMLElement;
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
 const stagesListEl = document.getElementById("stages-list") as HTMLElement;
 const addStageBtn = document.getElementById("add-stage") as HTMLButtonElement;
+const formatRadios = document.querySelectorAll<HTMLInputElement>('input[name="format"]');
+
+let displayFormat: DisplayFormat = "hex";
 
 interface StageControl {
   id: number;
@@ -80,7 +85,7 @@ function createStageControl(
 }
 
 function removeStage(id: number) {
-  if (stageControls.length <= 1) return; // keep at least one
+  if (stageControls.length <= 1) return;
   const idx = stageControls.findIndex((s) => s.id === id);
   if (idx === -1) return;
   stageControls[idx].element.remove();
@@ -94,7 +99,6 @@ function renumberStages() {
     const label = sc.element.querySelector(".stage-label") as HTMLElement;
     label.textContent = `Stage ${i + 1}`;
   });
-  // Hide remove button if only one stage
   stageControls.forEach((sc) => {
     const btn = sc.element.querySelector(".remove-stage") as HTMLButtonElement;
     btn.style.display = stageControls.length <= 1 ? "none" : "";
@@ -108,13 +112,57 @@ function getStages(): Stage[] {
   }));
 }
 
-function sanitizeHex(raw: string): string {
+function getInputHex(): string {
+  const raw = dataInputEl.value;
+  if (displayFormat === "bin") {
+    const bits = raw.replace(/[^01]/g, "").slice(0, 64);
+    if (!bits) return "";
+    // Pad to multiple of 4 for hex conversion
+    const padded = bits.padStart(Math.ceil(bits.length / 4) * 4, "0");
+    return bitsToHexStr(padded).slice(2); // strip "0x"
+  }
   return raw.replace(/[^0-9a-fA-F]/g, "").slice(0, 16);
 }
 
+function updateInputField() {
+  if (displayFormat === "hex") {
+    inputLabelEl.childNodes[0].textContent = "Input data (hex): ";
+    inputPrefixEl.textContent = "0x";
+    dataInputEl.maxLength = 16;
+    dataInputEl.placeholder = "up to 16 hex characters";
+    dataInputEl.classList.add("hex-mode");
+  } else {
+    inputLabelEl.childNodes[0].textContent = "Input data (bin): ";
+    inputPrefixEl.textContent = "0b";
+    dataInputEl.maxLength = 64;
+    dataInputEl.placeholder = "up to 64 binary digits";
+    dataInputEl.classList.remove("hex-mode");
+  }
+}
+
+function convertInputValue(from: DisplayFormat, to: DisplayFormat) {
+  const raw = dataInputEl.value;
+  if (from === "hex" && to === "bin") {
+    const hex = raw.replace(/[^0-9a-fA-F]/g, "");
+    if (!hex) return;
+    dataInputEl.value = hexToBits(hex);
+  } else if (from === "bin" && to === "hex") {
+    const bits = raw.replace(/[^01]/g, "");
+    if (!bits) return;
+    const padded = bits.padStart(Math.ceil(bits.length / 4) * 4, "0");
+    dataInputEl.value = bitsToHexStr(padded).slice(2); // strip "0x"
+  }
+}
+
+function formatResultValue(hex: string): string {
+  if (displayFormat === "bin") {
+    const bits = hexToBits(hex.slice(2)); // strip "0x"
+    return "0b" + bits;
+  }
+  return hex;
+}
+
 function buildExpression(stages: Stage[]): string {
-  // Nest stages: outermost is last stage applied
-  // {>> 4 {<< 8 {array}}}
   let expr = "array";
   for (const stage of stages) {
     expr = `{${stage.direction} ${stage.sliceSize} {${expr}}}`;
@@ -123,7 +171,7 @@ function buildExpression(stages: Stage[]): string {
 }
 
 function update() {
-  const hex = sanitizeHex(hexInputEl.value);
+  const hex = getInputHex();
   const stages = getStages();
 
   expressionEl.textContent = buildExpression(stages);
@@ -135,17 +183,27 @@ function update() {
   }
 
   const results = computePipeline(hex, stages);
-  render(ctx, canvas, results);
+  render(ctx, canvas, results, displayFormat);
 
   const finalResult = results[results.length - 1].outputHex;
-  resultValueEl.textContent = finalResult;
+  resultValueEl.textContent = formatResultValue(finalResult);
 }
+
+formatRadios.forEach((radio) => {
+  radio.addEventListener("change", () => {
+    const oldFormat = displayFormat;
+    displayFormat = radio.value as DisplayFormat;
+    convertInputValue(oldFormat, displayFormat);
+    updateInputField();
+    update();
+  });
+});
 
 addStageBtn.addEventListener("click", () => {
   createStageControl();
   update();
 });
-hexInputEl.addEventListener("input", update);
+dataInputEl.addEventListener("input", update);
 window.addEventListener("resize", update);
 
 // Initialize with one stage
