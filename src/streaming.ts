@@ -94,17 +94,15 @@ export function computeSlices(hexInput: string, sliceSize: number): Slice[] {
 
 export function reorderSlices(
   slices: Slice[],
-  _direction: "<<" | ">>"
+  direction: "<<" | ">>"
 ): ReorderedSlice[] {
-  // Both directions reverse the slice order — the difference is
-  // conceptual (MSB-first vs LSB-first), but the mechanical operation
-  // on the bit vector is the same: reverse the slices.
-  const reversed = [...slices].reverse();
+  // >> streams in natural order (no change), << reverses slice order
+  const ordered = direction === "<<" ? [...slices].reverse() : [...slices];
 
   let bitPos = 0;
   const totalBits = slices.reduce((sum, s) => sum + s.bitWidth, 0);
 
-  return reversed.map((slice, newIndex) => {
+  return ordered.map((slice, newIndex) => {
     const hi = totalBits - 1 - bitPos;
     const lo = totalBits - bitPos - slice.bitWidth;
     bitPos += slice.bitWidth;
