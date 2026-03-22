@@ -4,37 +4,102 @@
   box-sizing: border-box;
 }
 
+/* Theme variables */
+
+:root {
+  --bg: #f5f5f5;
+  --surface: #fff;
+  --surface-alt: #fafafa;
+  --surface-hover: #eee;
+  --shadow: rgba(0, 0, 0, 0.1);
+  --text: #333;
+  --text-secondary: #555;
+  --text-muted: #888;
+  --text-faint: #aaa;
+  --heading: #444;
+  --border: #e8e8e8;
+  --input-border: #ccc;
+  --code-bg: #f0f0f0;
+  --expression-bg: #f9f9f9;
+  --result-bg: #e8dff5;
+  --remove-hover: #e55;
+  --prefix-color: #999;
+}
+
+[data-theme="dark"] {
+  --bg: #1a1a2e;
+  --surface: #252540;
+  --surface-alt: #2a2a45;
+  --surface-hover: #3a3a5a;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --text: #ddd;
+  --text-secondary: #bbb;
+  --text-muted: #999;
+  --text-faint: #777;
+  --heading: #ddd;
+  --border: #3a3a5a;
+  --input-border: #555;
+  --code-bg: #333;
+  --expression-bg: #2a2a45;
+  --result-bg: #3a3060;
+  --remove-hover: #f77;
+  --prefix-color: #888;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #f5f5f5;
-  color: #333;
+  background: var(--bg);
+  color: var(--text);
   padding: 24px;
 }
 
 #app {
   max-width: 800px;
   margin: 0 auto;
-  background: #fff;
+  background: var(--surface);
   border-radius: 8px;
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+
+/* Header row */
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
 h1 {
   font-size: 20px;
-  margin-bottom: 12px;
-  color: #444;
+  color: var(--heading);
+}
+
+#theme-toggle {
+  padding: 4px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+#theme-toggle:hover {
+  background: var(--surface-hover);
 }
 
 .intro {
   font-size: 14px;
   line-height: 1.5;
-  color: #555;
+  color: var(--text-secondary);
   margin-bottom: 12px;
 }
 
 .intro code {
-  background: #f0f0f0;
+  background: var(--code-bg);
   padding: 1px 4px;
   border-radius: 3px;
   font-size: 13px;
@@ -42,12 +107,12 @@ h1 {
 
 details {
   font-size: 14px;
-  color: #555;
+  color: var(--text-secondary);
   margin-bottom: 14px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 8px 12px;
-  background: #fafafa;
+  background: var(--surface-alt);
 }
 
 details[open] {
@@ -57,7 +122,7 @@ details[open] {
 details summary {
   font-weight: bold;
   cursor: pointer;
-  color: #444;
+  color: var(--heading);
 }
 
 details ol,
@@ -71,7 +136,7 @@ details li {
 }
 
 details code {
-  background: #eee;
+  background: var(--code-bg);
   padding: 1px 4px;
   border-radius: 3px;
   font-size: 13px;
@@ -89,12 +154,12 @@ details code {
 .format-label {
   font-size: 14px;
   font-weight: bold;
-  color: #555;
+  color: var(--text-secondary);
 }
 
 .format-option {
   font-size: 14px;
-  color: #555;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -109,25 +174,27 @@ details code {
 
 #data-input label {
   font-size: 14px;
-  color: #555;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.hex-prefix {
+.input-prefix {
   font-family: monospace;
   font-size: 16px;
-  color: #999;
+  color: var(--prefix-color);
 }
 
 #data-input-field {
   padding: 4px 8px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--input-border);
   border-radius: 4px;
   font-size: 16px;
   font-family: monospace;
   width: 240px;
+  background: var(--surface);
+  color: var(--text);
 }
 
 #data-input-field.hex-mode {
@@ -150,21 +217,21 @@ details code {
 .stages-title {
   font-size: 14px;
   font-weight: bold;
-  color: #555;
+  color: var(--text-secondary);
 }
 
 #add-stage {
   padding: 4px 12px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--input-border);
   border-radius: 4px;
-  background: #f9f9f9;
+  background: var(--surface-alt);
   font-size: 13px;
   cursor: pointer;
-  color: #555;
+  color: var(--text-secondary);
 }
 
 #add-stage:hover {
-  background: #eee;
+  background: var(--surface-hover);
 }
 
 #stages-list {
@@ -179,21 +246,21 @@ details code {
   gap: 16px;
   align-items: center;
   padding: 6px 10px;
-  background: #fafafa;
-  border: 1px solid #e8e8e8;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
   border-radius: 4px;
 }
 
 .stage-label {
   font-size: 13px;
   font-weight: bold;
-  color: #777;
+  color: var(--text-muted);
   min-width: 60px;
 }
 
 .stage-row label {
   font-size: 13px;
-  color: #555;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -202,10 +269,12 @@ details code {
 .stage-row select,
 .stage-row input[type="number"] {
   padding: 3px 6px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--input-border);
   border-radius: 4px;
   font-size: 13px;
   font-family: monospace;
+  background: var(--surface);
+  color: var(--text);
 }
 
 .stage-row input[type="number"] {
@@ -218,20 +287,20 @@ details code {
   border: none;
   background: none;
   font-size: 18px;
-  color: #bbb;
+  color: var(--text-faint);
   cursor: pointer;
   line-height: 1;
 }
 
 .remove-stage:hover {
-  color: #e55;
+  color: var(--remove-hover);
 }
 
 .expression {
   font-family: monospace;
   font-size: 16px;
-  color: #666;
-  background: #f9f9f9;
+  color: var(--text-muted);
+  background: var(--expression-bg);
   padding: 6px 12px;
   border-radius: 4px;
   display: inline-block;
@@ -259,15 +328,15 @@ details code {
 
 .result-label {
   font-size: 14px;
-  color: #555;
+  color: var(--text-secondary);
   font-weight: bold;
 }
 
 .result-value {
   font-family: monospace;
   font-size: 18px;
-  color: #333;
-  background: #e8dff5;
+  color: var(--text);
+  background: var(--result-bg);
   padding: 4px 12px;
   border-radius: 4px;
 }

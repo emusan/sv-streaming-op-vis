@@ -8,6 +8,33 @@ const SIDE_MARGIN = 40;
 const TOP_MARGIN = 40;
 const STAGE_GAP = 30; // extra vertical gap between stages
 
+export interface CanvasTheme {
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+  textFaint: string;
+  boxStroke: string;
+  resultBg: string;
+}
+
+export const LIGHT_THEME: CanvasTheme = {
+  text: "#333",
+  textSecondary: "#555",
+  textMuted: "#888",
+  textFaint: "#aaa",
+  boxStroke: "#999",
+  resultBg: "#e8dff5",
+};
+
+export const DARK_THEME: CanvasTheme = {
+  text: "#ddd",
+  textSecondary: "#bbb",
+  textMuted: "#999",
+  textFaint: "#777",
+  boxStroke: "#666",
+  resultBg: "#3a3060",
+};
+
 interface BoxLayout {
   x: number;
   y: number;
@@ -55,10 +82,11 @@ function drawBox(
   layout: BoxLayout,
   slice: Slice,
   label: string,
-  format: DisplayFormat
+  format: DisplayFormat,
+  theme: CanvasTheme
 ) {
   ctx.fillStyle = slice.color;
-  ctx.strokeStyle = "#999";
+  ctx.strokeStyle = theme.boxStroke;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.roundRect(layout.x, layout.y, layout.width, BOX_HEIGHT, 4);
@@ -66,13 +94,13 @@ function drawBox(
   ctx.stroke();
 
   const displayValue = formatBits(slice.bits, format);
-  ctx.fillStyle = "#333";
+  ctx.fillStyle = "#333"; // always dark text on pastel backgrounds
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(displayValue, layout.centerX, layout.centerY);
 
-  ctx.fillStyle = "#888";
+  ctx.fillStyle = theme.textMuted;
   ctx.font = "12px monospace";
   ctx.fillText(label, layout.centerX, layout.y + BOX_HEIGHT + LABEL_HEIGHT / 2 + BOX_PADDING);
 }
@@ -112,7 +140,8 @@ export function render(
   ctx: CanvasRenderingContext2D,
   canvas: HTMLCanvasElement,
   stageResults: StageResult[],
-  format: DisplayFormat = "hex"
+  format: DisplayFormat = "hex",
+  theme: CanvasTheme = LIGHT_THEME
 ) {
   const dpr = window.devicePixelRatio || 1;
   const displayWidth = canvas.parentElement?.clientWidth || 700;
@@ -138,7 +167,7 @@ export function render(
     const totalBits = stage.inputSlices.reduce((sum, s) => sum + s.bitWidth, 0);
 
     // Stage header
-    ctx.fillStyle = "#555";
+    ctx.fillStyle = theme.textSecondary;
     ctx.font = "bold 14px sans-serif";
     ctx.textAlign = "center";
     if (stageIndex === 0) {
@@ -152,11 +181,11 @@ export function render(
     const inputLayouts = layoutBoxes(stage.inputSlices, inputY, displayWidth, totalBits);
 
     stage.inputSlices.forEach((slice, i) => {
-      drawBox(ctx, inputLayouts[i], slice, `[${slice.index}]`, format);
+      drawBox(ctx, inputLayouts[i], slice, `[${slice.index}]`, format, theme);
     });
 
     // Slice index label
-    ctx.fillStyle = "#aaa";
+    ctx.fillStyle = theme.textFaint;
     ctx.font = "11px sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(
@@ -170,7 +199,7 @@ export function render(
     const outputLayouts = layoutBoxes(stage.reordered, outputY, displayWidth, totalBits);
 
     // Original index labels above output boxes
-    ctx.fillStyle = "#aaa";
+    ctx.fillStyle = theme.textFaint;
     ctx.font = "11px sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(
@@ -180,7 +209,7 @@ export function render(
     );
 
     stage.reordered.forEach((slice, i) => {
-      ctx.fillStyle = "#aaa";
+      ctx.fillStyle = theme.textFaint;
       ctx.font = "12px monospace";
       ctx.textAlign = "center";
       ctx.fillText(
@@ -192,7 +221,7 @@ export function render(
 
     stage.reordered.forEach((slice, i) => {
       const bitLabel = `[${slice.bitRange[0]}:${slice.bitRange[1]}]`;
-      drawBox(ctx, outputLayouts[i], slice, bitLabel, format);
+      drawBox(ctx, outputLayouts[i], slice, bitLabel, format, theme);
     });
 
     // Curved connection lines
@@ -218,24 +247,24 @@ export function render(
   const lastStage = stageResults[stageResults.length - 1];
   const resultY = yOffset;
 
-  ctx.fillStyle = "#555";
+  ctx.fillStyle = theme.textSecondary;
   ctx.font = "bold 14px sans-serif";
   ctx.textAlign = "left";
   ctx.fillText("resulting value", SIDE_MARGIN, resultY - 8);
 
-  ctx.fillStyle = "#e8dff5";
+  ctx.fillStyle = theme.resultBg;
   ctx.beginPath();
   ctx.roundRect(SIDE_MARGIN, resultY, displayWidth - 2 * SIDE_MARGIN, 36, 4);
   ctx.fill();
 
   const allOutputBits = lastStage.reordered.map((s) => s.bits).join("");
   const resultDisplay = formatBits(allOutputBits, format);
-  ctx.fillStyle = "#333";
+  ctx.fillStyle = theme.text;
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.fillText(resultDisplay, displayWidth / 2, resultY + 18);
 
-  ctx.fillStyle = "#aaa";
+  ctx.fillStyle = theme.textFaint;
   ctx.font = "11px sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("value", displayWidth / 2, resultY + 36 + 16);

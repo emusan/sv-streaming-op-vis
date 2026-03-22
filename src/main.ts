@@ -1,5 +1,5 @@
 import { computePipeline, hexToBits, bitsToHexStr, type Stage, type DisplayFormat } from "./streaming";
-import { render } from "./renderer";
+import { render, LIGHT_THEME, DARK_THEME, type CanvasTheme } from "./renderer";
 import "./style.css";
 
 const dataInputEl = document.getElementById("data-input-field") as HTMLInputElement;
@@ -12,8 +12,53 @@ const ctx = canvas.getContext("2d")!;
 const stagesListEl = document.getElementById("stages-list") as HTMLElement;
 const addStageBtn = document.getElementById("add-stage") as HTMLButtonElement;
 const formatRadios = document.querySelectorAll<HTMLInputElement>('input[name="format"]');
+const themeToggleBtn = document.getElementById("theme-toggle") as HTMLButtonElement;
 
 let displayFormat: DisplayFormat = "hex";
+
+// Theme management
+type ThemeMode = "light" | "dark";
+
+function getSystemTheme(): ThemeMode {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function getEffectiveTheme(): ThemeMode {
+  const stored = localStorage.getItem("theme");
+  if (stored === "light" || stored === "dark") return stored;
+  return getSystemTheme();
+}
+
+function applyTheme(theme: ThemeMode) {
+  document.documentElement.setAttribute("data-theme", theme);
+  themeToggleBtn.textContent = theme === "dark" ? "\u2600\ufe0f" : "\u{1f319}";
+  themeToggleBtn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+}
+
+function getCanvasTheme(): CanvasTheme {
+  return getEffectiveTheme() === "dark" ? DARK_THEME : LIGHT_THEME;
+}
+
+// Initialize theme
+applyTheme(getEffectiveTheme());
+
+themeToggleBtn.addEventListener("click", () => {
+  const current = getEffectiveTheme();
+  const next: ThemeMode = current === "dark" ? "light" : "dark";
+  localStorage.setItem("theme", next);
+  applyTheme(next);
+  update();
+});
+
+// Follow system changes if no user override
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (!localStorage.getItem("theme")) {
+    applyTheme(getSystemTheme());
+    update();
+  }
+});
+
+// Stage management
 
 interface StageControl {
   id: number;
@@ -183,7 +228,7 @@ function update() {
   }
 
   const results = computePipeline(hex, stages);
-  render(ctx, canvas, results, displayFormat);
+  render(ctx, canvas, results, displayFormat, getCanvasTheme());
 
   const finalResult = results[results.length - 1].outputHex;
   resultValueEl.textContent = formatResultValue(finalResult);
