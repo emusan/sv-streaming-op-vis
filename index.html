@@ -10,6 +10,37 @@
     <div id="app">
       <h1>SystemVerilog Streaming Operator</h1>
 
+      <p class="intro">
+        The SystemVerilog streaming operator
+        (<code>{&lt;&lt; slice_size {expr}}</code> or
+        <code>{&gt;&gt; slice_size {expr}}</code>) rearranges data by
+        breaking it into slices of a given bit width and reordering them.
+        This tool visualizes how the operator transforms input data,
+        showing how each slice moves from its original position to its
+        new one.
+      </p>
+
+      <details id="reference">
+        <summary>How the SystemVerilog streaming operator works</summary>
+        <ul>
+          <li>The input data is divided into slices of the specified bit width, starting from the LSB. If the total width isn't evenly divisible, the leftmost (most significant) slice is narrower.</li>
+          <li><strong>Left-to-right (<code>&lt;&lt;</code>)</strong> reverses the slice order &mdash; the last slice becomes the first and vice versa. This is the most commonly used form, often for byte-swapping or endianness conversion.</li>
+          <li><strong>Right-to-left (<code>&gt;&gt;</code>)</strong> preserves the natural slice order, leaving the data unchanged regardless of slice size.</li>
+          <li>When multiple stages are chained, each operator is applied in sequence to the output of the previous one.</li>
+        </ul>
+      </details>
+
+      <details id="usage-guide">
+        <summary>How to use this tool</summary>
+        <ol>
+          <li>Choose <strong>Hex</strong> or <strong>Binary</strong> display format using the toggle below. This controls how data is entered and displayed throughout the page.</li>
+          <li>Enter your input data in the text field. In hex mode, enter up to 16 hex characters (64 bits). In binary mode, enter up to 64 binary digits.</li>
+          <li>Set the <strong>direction</strong> and <strong>slice size</strong> for the streaming operator. The <code>&lt;&lt;</code> direction reverses slice order; <code>&gt;&gt;</code> preserves it.</li>
+          <li>To chain multiple streaming operations, click <strong>+ Add Stage</strong>. Each stage applies its operator to the output of the previous one.</li>
+          <li>The visualization updates in real time as you change any parameter. Colored lines show how each slice maps from its input position to its output position.</li>
+        </ol>
+      </details>
+
       <section id="format-section">
         <span class="format-label">Display format:</span>
         <label class="format-option">
